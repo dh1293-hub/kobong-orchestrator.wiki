@@ -39,3 +39,11 @@ Welcome to the kobong-orchestrator wiki!
 ## 7. 변경 이력
 - YYYY-MM-DD: 초기 페이지 등록, 5182/5199 운영 기준 확정
 
+
+###명령어###
+help # 사용 가능한 명령 목록
+scan # 리포 스캔(워크플로/보안/중복)
+test # 기본 테스트/스모크
+rewrite <path> # 지정 경로 포맷/정리
+fix <issue-id|path> # 자동 수정 루틴
+

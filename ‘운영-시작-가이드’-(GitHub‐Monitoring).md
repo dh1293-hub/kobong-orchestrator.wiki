@@ -22,3 +22,20 @@ Welcome to the kobong-orchestrator wiki!
 
 ## 4. Slash 명령 (AK Dispatch)
 > GitHub Actions → **AK Dispatch (slash commands)** → *Run workflow* → 입력 예시
+- 실행 결과는 Actions 로그/PR 코멘트로 확인
+- 실패 시에도 워크플로는 notice로 남기고, 리틀롤백 가이드 참조
+
+## 5. 릴리즈/보호 규칙
+- `main` 브랜치 보호(필수 체크 통과 + 1인 이상 리뷰)  
+- 태그: `vX.Y.Z`(릴리즈) / `stable`(이동 태그)  
+- 릴리즈는 UI의 **Release Console** 또는 워크플로 입력으로만 생성
+
+## 6. 트러블슈팅(초단기)
+1) 헬스가 RED: `docker ps` → 컨테이너 재기동 → `.../health` 재시도  
+2) UI가 비응답: API Base 주소 재확인(5182/5199 실수 잦음)  
+3) 포트 충돌: 5182/5199 사용 프로세스 종료 후 재기동  
+4) 로그 위치: 서버 표준 로그(`logs/*.jsonl`), Actions 콘솔
+
+## 7. 변경 이력
+- YYYY-MM-DD: 초기 페이지 등록, 5182/5199 운영 기준 확정
+

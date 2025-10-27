@@ -53,7 +53,9 @@ D:\ChatGPT5_AI_Link\dosc\Kobong-Orchestrator-VIP\
                          │  └─ Lock-OrchUI.ps1                               # 디자인 고정(ACL+R/O)
                          ├─ containers\orch-shells\                          # 서버(MOCK/DEV) 자산
                          │  ├─ server.js                                     # 헬스/API/SSE/WS
-                         │  └─ package.json, Dockerfile.windows ...
+                         │  ├─ package.json,
+                         │  ├─ Dockerfile.windows 
+                         │  └─ package-lock.json
                          ├─ logs\                                            # 서버/자동시작 로그
                          └─ release\                                         # 스냅샷 ZIP 보관
 ```

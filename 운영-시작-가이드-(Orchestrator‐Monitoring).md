@@ -1,155 +1,155 @@
-좋지요! 아래 내용을 그대로 복사해 **GitHub Wiki** 새 페이지로 올리면 됩니다. (제목 예시: `운영 시작 가이드 (Orchestrator-Monitoring)`)
+# 운영 시작 가이드 (Orchestrator‑Monitoring) — v1.0 고정판
+
+> 목적: 초보 운영자도 **복붙만**으로 Orchestrator‑Monitoring을 기동/점검/중지할 수 있게 한다. 디자인/레이아웃 **절대 불변**(Orchestrator‑Monitoring‑Su.html/htm 고정). 서버는 MOCK(5193)·DEV(5183) 기준.
 
 ---
 
-# 운영 시작 가이드 (Orchestrator-Monitoring)
-
-> **목표**: 초보도 “복붙”만으로 **기동 → 점검 → UI 오픈**까지 바로 됩니다.
-> **포트 표준**: ORCHMON `DEV=5183`, `MOCK=5193` (SSE/WS/REST 동일 스키마). 
-
----
-
-## 0) 한눈에 보기 (TL;DR)
-
-```powershell
-# 1) 충돌 포트(5183/5193) 정리
-Get-NetTCPConnection -ErrorAction SilentlyContinue |
-  ? { $_.LocalPort -in 5183,5193 } |
-  Select-Object -Expand OwningProcess -Unique |
-  % { try{ Stop-Process -Id $_ -Force -ErrorAction Stop; "killed PID=$_" }catch{} }
-
-# 2) MOCK(5193)·DEV(5183) 기동 (Node는 PATH 또는 Program Files 기준)
-$NODE = (Get-Command node).Source
-$SRV  = 'D:\ChatGPT5_AI_Link\dosc\Kobong-Orchestrator-VIP\containers\orch-shells\server.js'
-$env:PORT='5193'; $env:MODE='MOCK'; Start-Process -WindowStyle Hidden $NODE $SRV
-$env:PORT='5183'; $env:MODE='DEV' ; Start-Process -WindowStyle Hidden $NODE $SRV
-
-# 3) 헬스·API·로컬 UI 열기
-Start-Process "http://localhost:5193/health"
-Start-Process "http://localhost:5193/api/orchmon"
-$HTML='D:\ChatGPT5_AI_Link\dosc\Kobong-Orchestrator-VIP\Orchestrator-Monitoring\webui\Orchestrator-Monitoring-Su.html'
-Start-Process $HTML
+## 0) 지금 당장 쓰는 3줄 (ORCH 전용)
+```pwsh
+# ORCH만 DEV+MOCK 동시에 켜기
+pwsh -NoProfile -File .\scripts\g5\Start-ORCH.ps1 -Dev -Mock
+# ORCH만 상태 확인
+pwsh -NoProfile -File .\scripts\g5\Check-ORCH.ps1
+# ORCH만 상태 끄기
+pwsh -NoProfile -File .\scripts\g5\Stop-ORCH.ps1
 ```
-
-위 스니펫은 프로젝트 문서의 “부팅 기동” 절차를 깔끔히 요약한 것입니다.  
+> 위 인터페이스는 현재 운용 중인 명령을 기준으로 표기. 스크립트 본문은 레포의 최신 것을 따름.
 
 ---
 
-## 1) 폴더 구조 & 역할
-
+## 1) 폴더 구조 & 역할 (운영 루트)
 ```
 D:\ChatGPT5_AI_Link\dosc\Kobong-Orchestrator-VIP\
 └─ Orchestrator-Monitoring\
-                         │  ├─ webui\
-                         │  ├─ Orchestrator-Monitoring-Su.html               # 메인 UI (고정/불변)
-                         │  └─ public\
-                         │     ├─ xterm\xterm.js, xterm.css                  # 터미널 자산(고정/불변)
-                         │     ├─ img\STS_LOGO-크림색.png, STS_LOGO-광택.png  # 브랜드 로고
-                         │     └─ booster\*.js                               # 기능 확장 모듈(추가만)
-                         ├─ scripts\g5\                                      # PowerShell7 운영 스크립트
-                         │  ├─ Install-OrchMon-AutoStart.ps1                 # 자동 기동/자동 오픈
-                         │  ├─ 01_Freeze-OrchMonSnapshot.ps1                 # 스냅샷(zip) 생성
-                         │  ├─ 03_Smoke-OrchMon.ps1                          # 헬스/API/SSE 스모크
-                         │  └─ Lock-OrchUI.ps1                               # 디자인 고정(ACL+R/O)
-                         ├─ containers\orch-shells\                          # 서버(MOCK/DEV) 자산
-                         │  ├─ server.js                                     # 헬스/API/SSE/WS
-                         │  ├─ package.json,
-                         │  ├─ Dockerfile.windows 
-                         │  └─ package-lock.json
-                         ├─ logs\                                            # 서버/자동시작 로그
-                         └─ release\                                         # 스냅샷 ZIP 보관
+   ├─ webui\
+   │  ├─ Orchestrator-Monitoring-Su.html (또는 .htm)   # 메인 UI (고정/불변)
+   │  └─ public\
+   │     ├─ xterm\xterm.js, xterm.css                  # 터미널 자산(고정)
+   │     ├─ img\STS_LOGO-크림색.png, STS_LOGO-광택.png  # 브랜드 로고
+   │     ├─ css\orchmon.css                             # 공용 스타일(필요 시만)
+   │     └─ booster\*.js                                # 기능 추가(메시지/타임라인/설정 등)
+   ├─ scripts\g5\                                      # PowerShell7 운영 스크립트
+   │  ├─ Start-ORCH.ps1 / Check-ORCH.ps1 / Stop-ORCH.ps1 # ORCH 전용 3종
+   │  ├─ Install-OrchMon-AutoStart.ps1                  # 자동기동/자동오픈 설치/운영
+   │  ├─ Run-OrchMon-5183-5193.ps1                      # 5183·5193 일괄 점검/청소/기동/오픈
+   │  ├─ 01_Freeze-OrchMonSnapshot.ps1                  # 스냅샷(zip) 생성
+   │  ├─ 03_Smoke-OrchMon.ps1                           # 헬스/API/SSE 스모크
+   │  └─ Lock-OrchUI.ps1                                # 디자인 고정/해제(ACL+ReadOnly)
+   ├─ containers\orch-shells\                          # 서버(MOCK/DEV) 자산 루트
+   │  ├─ server.js                                      # 헬스/API/WS/SSE 모의 서버
+   │  ├─ package.json, package-lock.json                # ws, node-pty 등 선언(필수)
+   │  ├─ Dockerfile.windows                             # Windows 컨테이너용(선택)
+   │  └─ scripts\*                                      # 컨테이너 실행 유틸(선택)
+   ├─ logs\                                            # 운영/자동시작/서버 로그
+   │  ├─ autostart.log
+   │  ├─ orchmon_YYYYMMDD.log
+   │  └─ orchmon-host.pid                               # (구버전) 호스트 PID 기록
+   ├─ release\                                         # 스냅샷 ZIP 보관
+   │  └─ orchmon_v1_freeze_*.zip
+   └─ INTEGRITY_BASELINE.json                           # 무결성 베이스라인(선택)
 ```
-
-  
-
----
-
-## 2) 엔드포인트·채널
-
-* **헬스**: `GET /health`
-* **베이스 정보**: `GET /api/orchmon`
-* **타임라인**: `SSE /api/orchmon/timeline`
-* **셸(WS)**: `WS /api/orchmon/shell?role=`
-  엔드포인트 표와 단축 스크립트는 운영 문서 부록을 따릅니다.  
+> **주의**: `webui/Orchestrator‑Monitoring‑Su.html(.htm)`·`public/xterm/*`는 **절대 수정 금지**. 기능 보강은 `public/booster/*.js`로만 추가.
 
 ---
 
-## 3) 시작 절차 (권장 순서)
-
-1. **포트 정리**: 5183/5193 점유 프로세스 종료(위 TL;DR ①). 
-2. **서버 기동**: `server.js`를 MOCK→DEV 순서로 시작(위 TL;DR ②). 
-3. **점검**: `http://localhost:5193/health`, `/api/orchmon` 확인(위 TL;DR ③). 
-4. **UI 오픈**: 로컬 HTML(`…\webui\Orchestrator-Monitoring-Su.html`) 오픈. 
-5. (선택) **자동 시작** 설치: `scripts/g5/Install-OrchMon-AutoStart.ps1 -Install -Now`
-
-   * 부팅 시 서버, 로그인 시 **헬스/API/UI 자동 오픈**(운영 스크립트 표준). 
-
----
-
-## 4) UI 가이드 (변경 금지 원칙)
-
-* UI 정적 파일은 **불변**입니다. 기능 확장은 `public/booster/*.js`로만 추가합니다. 
-* Settings 탭에서 **API Base 점검/적용** 후 새로고침(헬스 OK가 우선).
-* 포트 정책 표는 다음과 같습니다. (UI/AK/ORCHMON 매트릭스) 
+## 2) 주소/포트 & 엔드포인트 표준
+- MOCK 서버: `http://localhost:5193`
+  - `GET /health` → `{ ok:true, service:"orchmon", ... }`
+  - `GET /api/orchmon` → 버전/엔드포인트 목록
+  - `SSE /api/orchmon/timeline` (또는 `/timeline` compat)
+  - `WS  /api/orchmon/shell?role=` (입력/서버/보조)
+- DEV 서버(선택): `http://localhost:5183` (동일 스키마)
+- UI 로컬 파일: `file:///.../webui/Orchestrator-Monitoring-Su.html` (또는 .htm)
+- UI 기본 API_BASE: `http://localhost:5193/api/orchmon`
 
 ---
 
-## 5) 스모크 테스트
+## 3) 빠른 스타트(추천 루틴)
+1. **의존성(최초 1회)**
+   ```pwsh
+   cd Orchestrator-Monitoring\containers\orch-shells
+   npm ci --omit=dev
+   # (lockfile 없으면) npm i --no-audit --no-fund ws
+   ```
+2. **포트 점검·청소·기동·오픈(일괄)**
+   ```pwsh
+   pwsh -File .\scripts\g5\Run-OrchMon-5183-5193.ps1 -All
+   ```
+   - 수동 절차가 필요할 때:
+     ```pwsh
+     # 5183/5193 점유 종료
+     Get-NetTCPConnection -ErrorAction SilentlyContinue | ? { $_.LocalPort -in 5183,5193 } |
+       Select-Object -Expand OwningProcess -Unique | % { try{ Stop-Process -Id $_ -Force }catch{} }
 
-```powershell
-# 표준 스모크(헬스/엔드포인트/타임라인)
+     # MOCK(5193) → DEV(5183) 순으로 시작
+     $NODE = "$env:ProgramFiles\nodejs\node.exe"
+     $SRV  = '...\containers\orch-shells\server.js'
+     $env:PORT='5193'; $env:MODE='MOCK'; Start-Process -WindowStyle Hidden $NODE $SRV
+     $env:PORT='5183'; $env:MODE='DEV' ; Start-Process -WindowStyle Hidden $NODE $SRV
+
+     # 헬스/API/UI 열기
+     Start-Process "http://localhost:5193/health"
+     Start-Process "http://localhost:5193/api/orchmon"
+     Start-Process '...\Orchestrator-Monitoring\webui\Orchestrator-Monitoring-Su.html'
+     ```
+
+---
+
+## 4) 스모크 테스트(기초 확인)
+```pwsh
 pwsh -File .\scripts\g5\03_Smoke-OrchMon.ps1 -Port 5193
 ```
-
-정상 기준: `/health` 200 & `{ok:true}`, `/api/orchmon` 200, `/api/orchmon/timeline` SSE 수신. (운영 문서 기준) 
-
----
-
-## 6) 문제 해결(트러블슈팅)
-
-* **포트 충돌(EACCES, already in use)** → 5183/5193 **포트 정리** 후 재기동. 
-* **Windows Containers 아님** → Docker Desktop에서 *Switch to Windows containers…*. 
-* **node-gyp/빌드툴 오류** → VS 2019+ “Desktop development with C++” 설치 또는 컨테이너 MSI 방식. 
-* **(UI) 엔터 두 줄/캐럿** → 라인모드 고정판 사용, 안 되면 Ctrl+F5. 
+정상 기준: `/health` 200 + `{ok:true}`, `/api/orchmon` 200 + base/version, `/api/orchmon/timeline` SSE 수신.
 
 ---
 
-## 7) 운영 스크립트 모음
-
-* **자동 기동 설치**: `scripts/g5/Install-OrchMon-AutoStart.ps1 -Install -Now`
-* **스냅샷 ZIP**: `scripts/g5/01_Freeze-OrchMonSnapshot.ps1`
-* **스모크**: `scripts/g5/03_Smoke-OrchMon.ps1 -Port 5193`
-* **디자인 고정/해제**: `scripts/g5/Lock-OrchUI.ps1 -Action Lock|Unlock`
-  (부록 링크를 그대로 사용하세요) 
-
----
-
-## 8) 팀 가드라인 (다른 GPT-5에게도 동일 적용)
-
+## 5) 자동 기동(선택)
+```pwsh
+pwsh -File .\scripts\g5\Install-OrchMon-AutoStart.ps1 -Install -Now
+# 재부팅 시 SYSTEM으로 서버 기동, 로그인 시 Health/API/UI 자동 오픈
 ```
-[PROJECT GUARD]
-이 저장소는 Orchestrator-Monitoring(고정판) 운영입니다. UI 변경 금지.
-허용: containers/orch-shells/server.js(MOCK/DEV), 로그/헬스/자동기동 스크립트 개선만.
-항상 API_BASE는 현재 설정을 우선하며, 새 코드/패치는 UI 구조/디자인을 바꾸지 않습니다.
-무결성 위반(Orchestrator-Monitoring-Su.html, public/xterm/*) 제안을 금지합니다.
-[END]
-```
-
-
+로그: `logs/autostart.log`
 
 ---
 
-## 9) 부록 — 컨테이너/CI 표준(선택 적용)
-
-* 포트 매트릭스 및 수용 기준(AC) 체크리스트는 프로젝트 통합 운영 계획서 §10을 따릅니다.
-  (예: DEV: 5181/5182/5183, MOCK: 5191/5199/5193, `/health` 통과 전 위험 버튼 비활성 등) 
+## 6) UI 열기 & Settings 팁
+- 로컬 파일로 바로 열기: `webui\Orchestrator-Monitoring-Su.html(.htm)` 더블클릭
+- Settings 탭 → **/health 점검** → **적용+새로고침**으로 API_BASE 확정
 
 ---
 
-### Wiki에 올리는 팁
+## 7) 운영 규칙(LOCK/무결성/가드)
+- 디자인 고정: `Lock-OrchUI.ps1 -Action Lock` (SYSTEM=Full, Admin=Modify, Users=R/X)
+- 읽기전용 속성: `attrib +R webui\Orchestrator-Monitoring-Su.html(.htm)` 및 `public\xterm\*`
+- 무결성: `INTEGRITY_BASELINE.json` 생성/검증 스크립트로 변경 추적
+- Guard Prompt(다른 GPT‑5용): UI 변경 금지, booster/*.js로만 확장
 
-* 페이지 이름: `운영 시작 가이드 (Orchestrator-Monitoring)`
-* 사이드바에 **“시작하기”** 섹션 고정 → 본 문서 링크.
-* 관련 문서(운영 매뉴얼/통합 계획서/부팅 기동) 링크를 하단에 **참고**로 추가.
+---
 
-필요하면 이 페이지를 **README용 축약판**이나 **PDF 출력판**으로도 바로 뽑아드릴게요.
+## 8) Docker(선택, Windows Containers 전제)
+- `run-orch-shells-win.ps1 -Port 5183` → `ws://localhost:5183/api/orchmon/shell`
+- 정적 UI는 호스트 파일(Su.html/htm)을 그대로 사용 가능
+- 중지: `shells/stop-orch-shells.ps1`
+
+---
+
+## 9) 트러블슈팅
+- **EACCES/Port already in use**: 5183·5193 점유 프로세스 종료 → 재기동
+- **/health는 OK인데 UI가 OFFLINE**: Settings에서 API_BASE 확인 후 적용+새로고침
+- **node-gyp/빌드 실패**: VS C++ 빌드툴 설치 또는 컨테이너(MSI 방식) 사용
+- **터미널 줄바꿈/캐럿 문제**: 최신 라인모드 고정판 사용, 그래도 발생 시 Ctrl+F5
+
+---
+
+## 부록 A) 엔드포인트 표(요약)
+| 구분 | 메서드/채널 | 경로 | 설명 |
+|---|---|---|---|
+| Health | GET | `/health` | 서버 헬스 |
+| Info | GET | `/api/orchmon` | 버전/엔드포인트 |
+| Timeline | SSE | `/api/orchmon/timeline` | 이벤트 스트림 |
+| Shell | WS | `/api/orchmon/shell?role=` | 원격 셸 |
+| Action | GET/POST | `/api/orchmon/action/*` | 스텁 `{ok:true}` |
+
+---
+
+*본 가이드는 고정판입니다(append‑only). UI 수정 제안 금지.*

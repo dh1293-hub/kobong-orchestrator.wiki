@@ -40,22 +40,22 @@ Start-Process $HTML
 ```
 D:\ChatGPT5_AI_Link\dosc\Kobong-Orchestrator-VIP\
 └─ Orchestrator-Monitoring\
-   ├─ webui\
-   │  ├─ Orchestrator-Monitoring-Su.html         # 메인 UI (고정/불변)
-   │  └─ public\
-   │     ├─ xterm\xterm.js, xterm.css            # 터미널 자산(고정/불변)
-   │     ├─ img\STS_LOGO-크림색.png, STS_LOGO-광택.png  # 브랜드 로고
-   │     └─ booster\*.js                          # 기능 확장 모듈(추가만)
-   ├─ scripts\g5\                                # PowerShell7 운영 스크립트
-   │  ├─ Install-OrchMon-AutoStart.ps1           # 자동 기동/자동 오픈
-   │  ├─ 01_Freeze-OrchMonSnapshot.ps1           # 스냅샷(zip) 생성
-   │  ├─ 03_Smoke-OrchMon.ps1                    # 헬스/API/SSE 스모크
-   │  └─ Lock-OrchUI.ps1                         # 디자인 고정(ACL+R/O)
-   ├─ containers\orch-shells\                    # 서버(MOCK/DEV) 자산
-   │  ├─ server.js                               # 헬스/API/SSE/WS
-   │  └─ package.json, Dockerfile.windows ...
-   ├─ logs\                                      # 서버/자동시작 로그
-   └─ release\                                   # 스냅샷 ZIP 보관
+                         │  ├─ webui\
+                         │  ├─ Orchestrator-Monitoring-Su.html               # 메인 UI (고정/불변)
+                         │  └─ public\
+                         │     ├─ xterm\xterm.js, xterm.css                  # 터미널 자산(고정/불변)
+                         │     ├─ img\STS_LOGO-크림색.png, STS_LOGO-광택.png  # 브랜드 로고
+                         │     └─ booster\*.js                               # 기능 확장 모듈(추가만)
+                         ├─ scripts\g5\                                      # PowerShell7 운영 스크립트
+                         │  ├─ Install-OrchMon-AutoStart.ps1                 # 자동 기동/자동 오픈
+                         │  ├─ 01_Freeze-OrchMonSnapshot.ps1                 # 스냅샷(zip) 생성
+                         │  ├─ 03_Smoke-OrchMon.ps1                          # 헬스/API/SSE 스모크
+                         │  └─ Lock-OrchUI.ps1                               # 디자인 고정(ACL+R/O)
+                         ├─ containers\orch-shells\                          # 서버(MOCK/DEV) 자산
+                         │  ├─ server.js                                     # 헬스/API/SSE/WS
+                         │  └─ package.json, Dockerfile.windows ...
+                         ├─ logs\                                            # 서버/자동시작 로그
+                         └─ release\                                         # 스냅샷 ZIP 보관
 ```
 
   

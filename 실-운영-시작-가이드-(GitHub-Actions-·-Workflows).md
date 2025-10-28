@@ -72,7 +72,67 @@
 * **하는 일**: 운영자가 **임시 커맨드**를 러너에서 실행.
 * **트리거**: `workflow_dispatch`(입력: `cmd`, `args`).
 * **게이트**: `no-tracked-logs` 동일 적용.
-* **사용법(예)**
+* **사용법(예)**좋아요. 지금 실패 원인부터 딱 집어 말할게요.
+
+## 왜 실패했나?
+
+Run Command 단계는 내부에서 이렇게 실행돼요:
+
+```bash
+$CMD $ARGS
+```
+
+여기서 `$CMD`와 `$ARGS`는 “입력 폼”의 두 칸(커맨드 / 인수)로부터 옵니다.
+그런데 입력 칸에 `cmd="bash"` 라고 **`cmd=`까지** 적으셨죠. 그래서 러너가 실제로 실행하려고 시도한 프로그램 이름이 `cmd="bash"`가 되어 “command not found(127)”가 난 거예요. (로그 3행: `cmd="bash": command not found`)
+
+## 올바른 사용법 (입력 예시)
+
+아래처럼 **커맨드에는 실행할 바이너리 이름만**, **인수는 공백으로 구분**해서 넣어 주세요.
+
+### 1) 간단 테스트
+
+* 실행할 커맨드(필수): `bash`
+* 인수: `-lc 'echo hello && uname -a'`
+
+### 2) PowerShell 한 줄 실행
+
+* 커맨드: `pwsh`
+* 인수: `-NoProfile -Command "Get-ChildItem -Name"`
+
+### 3) 레포의 PowerShell 스크립트 실행
+
+* 커맨드: `pwsh`
+* 인수: `-NoProfile -File scripts/g5/apply-patches.ps1 -Root .`
+
+### 4) GH CLI 사용
+
+* 커맨드: `gh`
+* 인수: `release list --limit 3`
+
+### 5) Node / npm 버전 확인
+
+* 커맨드: `node`
+* 인수: `-v`
+
+또는
+
+* 커맨드: `npm`
+* 인수: `-v`
+
+> 인수에 공백/파이프 등이 많다면 전체를 하나의 인수로 넘기기 위해 `-lc '…'`처럼 **작은따옴표**로 감싸주세요. (폼에서 입력한 문자열이 `$ARGS`로 그대로 들어가 bash에서 워드 분할됩니다.)
+
+## 지금 바로 재시도용 예시(복붙)
+
+* 커맨드: `bash`
+* 인수: `-lc 'echo ✅ OK && ls -1 .github/workflows | head -5'`
+
+## 참고 메모
+
+* 하단의 `The process '/usr/bin/git' failed with exit code 128` 경고는 `checkout`의 post-cleanup에서 흔히 보이는 것이라, 이 워크플로 목적(명령 실행)에는 영향 없습니다.
+* 러너는 `ubuntu-latest` 기준 bash 환경입니다. 윈도우 명령을 쓰려면 `pwsh`를 커맨드로 쓰세요.
+
+필요하면 입력 폼 라벨도 더 오해 없게 바꾸는 미니 패치(예: “Command (binary only)”, “Arguments”) 바로 드릴게요.
+
 
   * UI: Run workflow → `cmd="pwsh"` / `args="-NoProfile -Command Get-ChildItem"`
   * Bash 예: `cmd="bash"` / `args="-lc 'echo hello'"`.

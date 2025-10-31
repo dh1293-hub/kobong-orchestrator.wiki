@@ -4,66 +4,8 @@
 
 아래는 당신이 쓰고 있는 `ak-workflow-inventory.yml`에 **딱 1~2스텝 추가**하는 방식(친절 주석 포함)입니다.
 트리거는 이미 `_inventory/**`를 제외하고 있으므로(앞서 우리가 설정) **커밋 루프가 재실행되지 않습니다.**
+   
 
----
-
-# A안: 메인 브랜치에 **직접 푸시** (브랜치 보호 無일 때 권장)
-
-```yaml
-name: AK • Workflow Inventory
-
-on:
-  workflow_dispatch:
-  push:
-    branches: [ main ]
-    paths:
-      - '.github/workflows/**'
-      - 'scripts/g5/Trace-WorkflowRefs.v3.3.ps1'
-
-permissions:
-  contents: write   # ⬅️ 푸시하려면 필수 권한
-
-jobs:
-  build:
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout (full history for commit)
-        uses: actions/checkout@v4
-        with:
-          fetch-depth: 0     # ⬅️ 커밋/푸시를 위해 전체 히스토리 권장
-
-      - name: Generate workflows inventory (flat files only)
-        shell: pwsh
-        run: |
-          # PS7로 스캐너 실행: .github/workflows만 스캔, 주석/디렉터리/URL 제외, 파일만 기록
-          pwsh -NoProfile -File ./scripts/g5/Trace-WorkflowRefs.v3.3.ps1 -ScanDepth 1
-          # 요약 출력(앞부분)
-          '## Workflows Inventory (head)' | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append
-          Get-Content _inventory/workflows.txt -TotalCount 80 | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append
-
-      - name: Commit back _inventory/workflows.txt (if changed)
-        # ⬇️ 브랜치 보호가 있으면 실패할 수 있음 → 그런 경우엔 B안(PR) 사용
-        run: |
-          git config user.name  "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add _inventory/workflows.txt
-
-          if git diff --cached --quiet; then
-            echo "No inventory changes. Skip commit."
-            exit 0
-          fi
-
-          # 커밋 시 재실행 방지 위해 [skip ci] 포함(우리 트리거는 이미 _inventory 제외지만 이중 안전)
-          git commit -m "chore(inventory): update workflows index [skip ci]"
-          git push origin HEAD:${GITHUB_REF_NAME}
-          echo "Committed and pushed _inventory/workflows.txt"
-      - name: Upload artifact (_inventory/workflows.txt)
-        uses: actions/upload-artifact@v4
-        with:
-          name: workflows-inventory
-          path: _inventory/workflows.txt
-          if-no-files-found: error
-```
 
 ---
 
@@ -92,12 +34,32 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Generate workflows inventory (flat files only)
-        shell: pwsh
-        run: |
-          pwsh -NoProfile -File ./scripts/g5/Trace-WorkflowRefs.v3.3.ps1 -ScanDepth 1
-          '## Workflows Inventory (head)' | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append
-          Get-Content _inventory/workflows.txt -TotalCount 80 | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append
+- name: Generate inventory
+  shell: pwsh
+  run: |
+    # 1) 스크립트 자동 탐색(대소문자/버전 오타 방지)
+    $script = Get-ChildItem -File -Recurse "scripts/g5/Trace-WorkflowRefs*.ps1" |
+              Sort-Object Name -Descending | Select-Object -First 1
+    if (-not $script) {
+      Write-Error "Trace-WorkflowRefs*.ps1 not found under scripts/g5"
+      Get-ChildItem -Recurse scripts/g5 | Format-List FullName
+      exit 1
+    }
+    Write-Host "Using scanner: $($script.FullName)"
+
+    # 2) 실행
+    pwsh -NoProfile -File $script.FullName -ScanDepth 1
+
+    # 3) 산출물 검증(없으면 실패로 종료)
+    if (-not (Test-Path "_inventory/workflows.txt" -PathType Leaf)) {
+      Write-Error "_inventory/workflows.txt was not generated."
+      exit 2
+    }
+
+    # 4) 요약 출력(앞부분만)
+    '## Workflows Inventory (head)' | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append
+    Get-Content _inventory/workflows.txt -TotalCount 80 | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append
+
 
       - name: Create PR with updated inventory
         uses: peter-evans/create-pull-request@v6

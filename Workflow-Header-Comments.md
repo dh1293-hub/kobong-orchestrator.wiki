@@ -1,9 +1,10 @@
 # Workflow Header Comments
 
-> Generated @ 2025-10-31 19:40:04+00:00 ($Workflows only, exclude=inventory-ci.yml)
+> Generated @ 2025-10-31 20:07:41+00:00 (`.github/workflows only, exclude=inventory-ci.yml`)
 
 ## `.github/workflows/ak-apply.yml`
 
+```text
 ak-apply.yml — 주석판(가시 영역 기준)  / by GPT‑5
 파일: .github/workflows/ak-apply.yml
 제목: AK Apply (manual & merge)
@@ -27,9 +28,11 @@ ak-apply.yml — 주석판(가시 영역 기준)  / by GPT‑5
 산출물:
 - artifacts: ak-apply-logs → .ak-out.txt, logs/ak7.jsonl
 - (옵션) PR 코멘트: 마지막 80줄 Tail
+```
 
 ## `.github/workflows/ak-auto.yml`
 
+```text
 =========================================================
 파일 용도 : PR 라벨 기반 자동 파일럿
 Help → Test → Scan(--all) → Fixloop preview → (조건) Apply
@@ -41,9 +44,11 @@ Help → Test → Scan(--all) → Fixloop preview → (조건) Apply
 산출물    : PR 코멘트(요약), Artifact: ak7-logs (logs/ak7.jsonl)
 상태 라벨 : ak:stage:test-ok / ak:stage:scan-ok / ak:stage:preview-ok
 =========================================================
+```
 
 ## `.github/workflows/ak-commands.yml`
 
+```text
 =========================================================
 파일 용도 : ChatOps 수동 실행기 (/ak ...)
 트리거   : PR 코멘트(issue_comment) 또는 Actions 수동(workflow_dispatch)
@@ -51,9 +56,11 @@ Help → Test → Scan(--all) → Fixloop preview → (조건) Apply
 산출물   : PR 코멘트(시작/요약) + Artifact: logs/ak7.jsonl
 주의     : checkout.ref는 1회만 지정, 콜론이 있는 step name은 모두 인용(따옴표)
 =========================================================
+```
 
 ## `.github/workflows/ak-dispatch.yml`
 
+```text
 ===========================================
 파일: .github/workflows/ak-dispatch.yml
 목적: 수동(workflow_dispatch)으로 "AK" 명령들을 실행하는 디스패처.
@@ -64,9 +71,11 @@ Help → Test → Scan(--all) → Fixloop preview → (조건) Apply
 운영 강화(축소 없음):
 * concurrency 취소, timeout, Job Summary, PR 코멘트 실패 무해화, 전역 pwsh 고정
 ===========================================
+```
 
 ## `.github/workflows/ak-exec.yml`
 
+```text
 =========================================================
 파일 용도 : PR 코멘트의 /ak 명령(또는 수동 입력)으로 단일 단계 실행
 동작 방식 : issue_comment(created), 또는 workflow_dispatch(pr/command/rawargs)
@@ -75,9 +84,11 @@ Help → Test → Scan(--all) → Fixloop preview → (조건) Apply
 - 명령 파싱은 /ak <cmd> [raw args] 형태
 산출물    : PR 코멘트(시작/요약), Artifact: ak7-logs
 =========================================================
+```
 
 ## `.github/workflows/ak-loop.yml`
 
+```text
 =========================================================
 파일 용도 : 전자동 협업 루프(Closed-Loop) 보강
 - PR 라벨 신호를 감지해 다음 단계 ChatOps 명령(/ak ...) 코멘트 자동 발사
@@ -88,9 +99,11 @@ Help → Test → Scan(--all) → Fixloop preview → (조건) Apply
 안전 가드 : 숨은 토큰으로 중복 방지, OWNER+ak:auto-apply 조합에서만 apply 시도
 산출물    : PR 코멘트(자동 발사된 /ak 명령)
 =========================================================
+```
 
 ## `.github/workflows/ak-run.yml`
 
+```text
 ===========================================
 파일: .github/workflows/ak-run.yml
 목적: 이슈/PR 댓글에서 "/ak ..." 명령을 감지하여
@@ -103,9 +116,11 @@ Help → Test → Scan(--all) → Fixloop preview → (조건) Apply
 참고:
 - 실제 /ak 명령 실행(스캔/수정 등)은 ak-dispatch.yml + scripts/g5/ak-dispatch.ps1에서 수행
 ===========================================
+```
 
 ## `.github/workflows/ak-selftest.yml`
 
+```text
 =========================================================
 파일 용도 : scripts/g5/* 변경 시
 1) PowerShell 정적 점검(PSScriptAnalyzer)
@@ -115,92 +130,62 @@ Help → Test → Scan(--all) → Fixloop preview → (조건) Apply
 안전 가드 : PSGallery 장애 시에도 "문법 분석 폴백"으로 진행(의미있는 실패만 fail)
 산출물    : Job Summary/콘솔 로그, artifacts/pssa-findings.txt
 =========================================================
+```
 
 ## `.github/workflows/ak-workflow-headers.yml`
 
-_(no header comment)_
+```text
+AK • Workflow Headers → Repo(_inventory) + Wiki  #주석(친절한)
+목적: .github/workflows의 "머리 주석"만 수집하여
+1) 레포의 _inventory/workflow-headers.md 로 저장(커밋/푸시)
+2) Wiki의 Workflow-Header-Comments.md 로도 반영(커밋/푸시)
+규칙:
+- inventory-ci.yml 제외
+- 머리 주석 없는 워크플로는 목록에서 제외
+- 머리 주석 패턴: 시작부 연속 '#' 또는 시작~끝을 ```로 감싼 펜스 블록
+- 출력은 모두 ```text 코드블록으로 렌더(문자 크기/굵기 통일)
+실행 트리거:
+- 수동 실행(workflow_dispatch)
+- 워크플로/YAML/스크립트 변경 push 시 자동 실행
+안전장치:
+- contents: write 권한 필요
+- push 트리거는 .github/workflows/** 와 스크립트만 감지 → _inventory 변경으로 자기재실행 방지
+```
 
 ## `.github/workflows/ak-workflow-inventory.yml`
 
+```text
 AK • Workflow Inventory (frozen rules)
 - 목적: 루트 ".github/workflows"의 YML을 스캔해, "주석 제외 + 단일 파일 경로만"을 _inventory/workflows.txt 로 산출
 - 규칙: inventory-ci.yml 제외, 파일명 토큰도 해석, 반복 루프 -ScanDepth 지원(기본 1)
 - 러너: ubuntu-latest (pwsh 사용) — 로컬과 동일 로직 유지
-
-## `.github/workflows/auto-github-release.yml`
-
-_(no header comment)_
-
-## `.github/workflows/ci.yml`
-
-_(no header comment)_
-
-## `.github/workflows/contracts-ci.yml`
-
-_(no header comment)_
-
-## `.github/workflows/dispatch-on-release.yml`
-
-_(no header comment)_
+```
 
 ## `.github/workflows/guard-flush-queue.yml`
 
+```text
 NO-SHELL
-
-## `.github/workflows/guard-logs-ignored.yml`
-
-_(no header comment)_
-
-## `.github/workflows/guard-readme-badge.yml`
-
-_(no header comment)_
-
-## `.github/workflows/guard-sentinel.yml`
-
-_(no header comment)_
-
-## `.github/workflows/health-smoke.yml`
-
-_(no header comment)_
+```
 
 ## `.github/workflows/housekeeping-smoke.yml`
 
+```text
 .github/workflows/housekeeping-smoke.yml
 목적: 주간/수동/PR 트리거로 하우스키핑 스모크 실행 → 요약을 PR(또는 고정 이슈)에 코멘트, 아티팩트/Job Summary로도 보존.
-
-## `.github/workflows/klc-append-release.yml`
-
-_(no header comment)_
-
-## `.github/workflows/klc-nightly-aggregate.yml`
-
-_(no header comment)_
-
-## `.github/workflows/klc-validate.yml`
-
-_(no header comment)_
-
-## `.github/workflows/klc-verify.yml`
-
-_(no header comment)_
-
-## `.github/workflows/lint-actions.yml`
-
-_(no header comment)_
+```
 
 ## `.github/workflows/post-release-canary.yml`
 
+```text
 파일: .github/workflows/post-release-canary.yml
 목적: 릴리즈(Publish) 직후 또는 외부 배포 신호(repository_dispatch: deploy) 이후
 프로덕트 헬스(/health 등)를 빠르게 확인하는 "포스트 릴리즈 카나리".
 실패 시 자동으로 Incident 이슈를 생성하여 신속 대응을 유도.
-
-## `.github/workflows/protect-manual.yml`
-
-_(no header comment)_
+```
 
 ## `.github/workflows/psanalyze.yml`
 
+```text
 =========================================================
 파일 용도 : PowerShell 스크립트 정적 점검(PSScriptAnalyzer) + 폴백(문법 전용)
 동작 방식 : PR/수동 실행 시 레포 소스를 Zipball로 받고 scripts/g5 하위 검사
@@ -208,24 +193,11 @@ _(no header comment)_
 안전 가드 : Git 미사용(Zipball), PSGallery(v3→v2) 다중 재시도, 갤러리 장애 시 문법 분석 폴백
 산출물    : artifacts/pssa-findings.txt
 =========================================================
-
-## `.github/workflows/release-docs.yml`
-
-_(no header comment)_
-
-## `.github/workflows/release-one.yml`
-
-_(no header comment)_
-
-## `.github/workflows/weekly-auto-release-smoke.yml`
-
-_(no header comment)_
-
-## `.github/workflows/weekly-housekeeping.yml`
-
-_(no header comment)_
+```
 
 ## `.github/workflows/xp-summary-artifact.yml`
 
+```text
 NO-SHELL
+```
 

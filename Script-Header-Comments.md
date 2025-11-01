@@ -1,6 +1,6 @@
 # Script Header Comments (scripts/g5)
 
-> Generated @ 2025-11-01 18:34:50+00:00 (`scripts/g5/**/*.ps1`, head comments only)
+> Generated @ 2025-11-01 18:40:03+00:00 (`scripts/g5/**/*.ps1`, head comments only)
 
 ## `scripts/g5/ak-audit.ps1`
 

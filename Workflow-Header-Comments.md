@@ -318,7 +318,36 @@ Guard: README 릴리즈 배지 링크 포맷 검증
 - YAML 파서 오류 방지: 모든 스크립트는 run: | 블록, 탭 금지(스페이스만)
 ============================================================
 ```
+## `.github/workflows/inventory-ci.yml`
 
+```text
+ ========================================================================
+ inventory/ci
+ 목적:
+   - 저장소의 GitHub Actions 워크플로(.yml/.yaml)를 스캔해
+     _inventory/workflows/inventory.json, inventory.csv 를 생성
+   - (옵션) 변경이 있으면 _inventory/ 경로로 PR 발행 / 정책 허용 시 자동머지
+
+ 트리거:
+   - pull_request/push: 워크플로/액션/스クリپ트 변경 시 자동 실행
+   - workflow_dispatch: 수동 수행 + 발행/자동머지 토글 가능
+
+ 산출물:
+   - _inventory/workflows/inventory.json  (모니터링 UI가 바로 읽을 수 있는 스키마)
+   - _inventory/workflows/inventory.csv   (간단 조회/엑셀 확인용)
+   - CI 아티팩트(workflows-inventory-<run_id>)에도 업로드
+
+ 안전가드/정책:
+   - 최소 권한(contents: read)
+   - 변경이 없으면 PR 생략 (idempotent)
+   - _inventory/ 이외 파일 변경이 감지되면 자동머지 스킵(보수적)
+   - 저장소에서 Auto-merge 허용 안되면 자동머지 스텝이 알아서 무해하게 종료
+
+ 참고:
+   - 불린 입력은 문자열로 처리('true'/'false') → YAML 파서 혼동 방지
+   - 파이썬 코드는 .github/tools/gen_inventory.py 로 분리 (파서 에러 원천 차단)
+ ========================================================================
+```
 ## `.github/workflows/health-smoke.yml`
 
 ```text

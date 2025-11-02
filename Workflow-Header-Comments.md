@@ -1,6 +1,6 @@
 # Workflow Header Comments
 
-> Generated @ 2025-11-01 23:05:53+00:00 (`.github/workflows only, exclude=inventory-ci.yml`)
+> Generated @ 2025-11-02 00:09:23+00:00 (`.github/workflows only, exclude=inventory-ci.yml`)
 
 ## `.github/workflows/ak-apply.yml`
 
